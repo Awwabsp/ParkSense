@@ -1,6 +1,13 @@
 
 import streamlit as st
 import pandas as pd
+from data import parking_spaces
+from data import startArduino
+import threading
+from streamlit_autorefresh import st_autorefresh
+
+st_autorefresh(interval=1000, key="refresh")
+
 
 st.set_page_config(layout="wide")
 
@@ -9,13 +16,14 @@ if "selected_space" not in st.session_state:
     st.session_state.selected_space = None
 
 
-# PARKING DATA (to be replaced with firebase data)
-parking_spaces = {
-    "P01": {"status": "Available", "vehicle": "None", "time": "N/A"},
-    "P02": {"status": "Reserved", "vehicle": "Pending", "time": "06:30 PM"},
-    "P03": {"status": "Occupied", "vehicle": "LEA-2841", "time": "09:15 AM"},
-    "P04": {"status": "Occupied", "vehicle": "ABC-7290", "time": "10:42 AM"}
-}
+@st.cache_resource
+def runArduino():
+    thread = threading.Thread(target=startArduino, daemon=True)
+    thread.start()
+    return thread
+runArduino()
+
+
 activities = {
     "Time": [
         "02:45 PM",
@@ -134,7 +142,7 @@ with st.sidebar:
 
 
 # CALCULATE METRICS
-total_spaces = len(parking_spaces)
+total_spaces = len(parking_spaces)  
 
 available_spaces = 0
 occupied_spaces = 0
@@ -142,13 +150,13 @@ reserved_spaces = 0
 
 for space in parking_spaces.values():
 
-    if space["status"] == "Available":
+    if space["status"] == "available":
         available_spaces += 1
 
-    if space["status"] == "Reserved":
+    if space["status"] == "reserved":
         reserved_spaces += 1
 
-    if space["status"] == "Occupied":
+    if space["status"] == "occupied":
         occupied_spaces += 1
 
 occupancy = occupied_spaces / total_spaces
@@ -191,7 +199,10 @@ with st.container(width="stretch"):
             with st.container(border=True):
                 with st.container(horizontal_alignment="center"):
                     st.subheader("P01",text_alignment='center',icon=':material/directions_car:')
-                    st.badge("Available", color="green")
+                    if parking_spaces["P01"]["status"] == "available":
+                        st.badge("Available",color="green")
+                    else:
+                        st.badge("Occupied",color="red")
 
                 st.button("View Details", width="stretch", key=1)
 
@@ -199,7 +210,10 @@ with st.container(width="stretch"):
             with st.container(border=True):
                 with st.container(horizontal_alignment="center"):
                     st.subheader("P02",text_alignment='center',icon=':material/directions_car:')
-                    st.badge("Reserved", color="yellow")
+                    if parking_spaces["P02"]["status"] == "available":
+                        st.badge("Available",color="green")
+                    else:
+                        st.badge("Occupied",color="red")
 
                 st.button("View Details", width="stretch", key=2)
 
@@ -207,7 +221,10 @@ with st.container(width="stretch"):
             with st.container(border=True):
                 with st.container(horizontal_alignment="center"):
                     st.subheader("P03",text_alignment='center',icon=':material/directions_car:')
-                    st.badge("Occupied", color="red")
+                    if parking_spaces["P03"]["status"] == "available":
+                        st.badge("Available",color="green")
+                    else:
+                        st.badge("Occupied",color="red")
 
                 st.button("View Details", width="stretch", key=3)
 
@@ -215,7 +232,10 @@ with st.container(width="stretch"):
             with st.container(border=True):
                 with st.container(horizontal_alignment="center"):
                     st.subheader("P04",text_alignment='center',icon=':material/directions_car:')
-                    st.badge("Occupied", color="red")
+                    if parking_spaces["P04"]["status"] == "available":
+                        st.badge("Available",color="green")
+                    else:
+                        st.badge("Occupied",color="red")
 
                 st.button("View Details", width="stretch", key=4)
 
