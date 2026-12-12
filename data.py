@@ -4,7 +4,7 @@ from firebase_admin import firestore
 import serial
 
 # Setup 
-cred = credentials.Certificate("parksense-459d2-firebase-adminsdk-fbsvc-41842f3ef6.json")
+cred = credentials.Certificate("parksense-459d2-firebase-adminsdk-fbsvc-d6659c0844.json")
 firebase_admin.initialize_app(cred)
 db = firestore.client()
 parking_spaces = {}
