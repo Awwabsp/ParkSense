@@ -1,27 +1,27 @@
+
 import streamlit as st
 from datetime import date, datetime, timedelta
-
-SPACES = ["P01", "P02", "P03", "P04"]
-
-
-def get_reservations():
-    if "reservations" not in st.session_state:
-        st.session_state.reservations = []
-
-    return st.session_state.reservations
-
+from data import get_available_spaces, get_reservations, save_reservations
 
 def free_spaces(start, end):
+
     booked = []
 
-    for r in get_reservations():
-        if start < r["End Time"] and end > r["Start Time"]:
+    for r in get_reservations().values():
+
+        reservation_start = r["Start Time"].replace(tzinfo=None)
+        reservation_end = r["End Time"].replace(tzinfo=None)
+
+        if start < reservation_end and end > reservation_start:
             booked.append(r["Space ID"])
 
-    return [space for space in SPACES if space not in booked]
+    spaces = get_available_spaces()
+
+    return [space for space in spaces if space not in booked]
 
 
 def show_reservation_page():
+
     reservations = get_reservations()
 
     st.title("Reservation Portal")
@@ -47,22 +47,38 @@ def show_reservation_page():
 
     st.caption(f"Departure: {end.strftime('%d %b, %I:%M %p')}")
 
+    @st.fragment(run_every="2s")
+    def availability():
+
+        available = free_spaces(start, end)
+
+        if available:
+            st.success(f"{len(available)} space(s) available")
+            st.write("Available spaces:", ", ".join(available))
+        else:
+            st.warning("No spaces available during this time.")
+
+    availability()
+
     available = free_spaces(start, end)
 
     if not available:
-        st.warning("No spaces available during this time.")
         return
 
-    st.caption(f"{len(available)} space(s) free")
-
     with st.form("booking_form"):
+
         name = st.text_input("Your name")
         vehicle = st.text_input("Vehicle number")
+
         space_id = st.selectbox("Parking space", available)
 
-        submitted = st.form_submit_button("Reserve", type="primary")
+        submitted = st.form_submit_button(
+            "Reserve",
+            type="primary"
+        )
 
     if submitted:
+
         name = name.strip()
         vehicle = vehicle.strip().upper()
 
@@ -71,8 +87,10 @@ def show_reservation_page():
 
         duplicate = False
 
-        for r in reservations:
+        for r in reservations.values():
+
             if r["Vehicle ID"] == vehicle:
+
                 if start < r["End Time"] and end > r["Start Time"]:
                     duplicate = True
                     break
@@ -90,10 +108,10 @@ def show_reservation_page():
             st.error("This space is no longer available.")
 
         else:
+
             res_id = f"RES-{len(reservations) + 1:03d}"
 
-            reservations.append({
-                "Reservation ID": res_id,
+            reservations[res_id] = {
                 "Vehicle ID": vehicle,
                 "Space ID": space_id,
                 "Reserved By": name,
@@ -101,15 +119,16 @@ def show_reservation_page():
                 "End Time": end,
                 "Duration": duration,
                 "Status": "Confirmed"
-            })
+            }
+            save_reservations(reservations)
 
             st.session_state.message = (
                 f"{space_id} reserved successfully. ID: {res_id}"
             )
 
+            print(reservations)
+
             st.rerun()
 
 
-if __name__ == "__main__":
-    st.set_page_config(page_title="Park Sense Reservation")
-    show_reservation_page()
+show_reservation_page()
