@@ -1,4 +1,4 @@
-
+    
 import streamlit as st
 from datetime import date, datetime, timedelta
 from data import get_available_spaces, get_reservations, save_reservations
@@ -8,6 +8,10 @@ def free_spaces(start, end):
     booked = []
 
     for r in get_reservations().values():
+
+        # Cancelled and completed reservations no longer block a space
+        if r.get("Status", "").lower() in ["cancelled", "completed"]:
+            continue
 
         reservation_start = r["Start Time"].replace(tzinfo=None)
         reservation_end = r["End Time"].replace(tzinfo=None)
@@ -89,9 +93,16 @@ def show_reservation_page():
 
         for r in reservations.values():
 
+            if r.get("Status", "").lower() in ["cancelled", "completed"]:
+                continue
+
             if r["Vehicle ID"] == vehicle:
 
-                if start < r["End Time"] and end > r["Start Time"]:
+                # Remove the timezone label, same as free_spaces()
+                r_start = r["Start Time"].replace(tzinfo=None)
+                r_end = r["End Time"].replace(tzinfo=None)
+
+                if start < r_end and end > r_start:
                     duplicate = True
                     break
 

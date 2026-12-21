@@ -216,3 +216,4 @@ def startArduino():
 
             print("Arduino error:", e)
             time.sleep(1)
+    
